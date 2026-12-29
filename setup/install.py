@@ -2,10 +2,12 @@
 
   INSTALL.cmd              every step below, in this order
   INSTALL.cmd tools test   only these steps
+  INSTALL.cmd stories      the files of our stories (not part of a normal run)
 
   tools     Git, Blender 5.3.1, FFmpeg 9.1, Python 3.13 with numpy and Pillow, Claude Code
   key       opens the .env file for your own ElevenLabs key; this script never reads that file
   test      renders four frames of the example film with Blender and compares them with ours
+  stories   downloads 5.4 GB in 16 zips and unpacks them into projects, renders, notes and the other folders
 
 What was done, and what was not, is in setup/install-report.txt. Standard library only.
 """
@@ -28,6 +30,7 @@ BLENDER = os.path.join(PROGRAMS, "Blender Foundation", "Blender 5.3", "blender.e
 INSTALLERS = {      # from their makers' own pages, with the checksums the makers publish
     "blender-5.3.1-windows-x64.msi": ("https://download.blender.org/release/Blender5.3/", "7fee8f729b655c758097c70800d0e9c582f7308b6c619647d1cf0bfbe423e8b0"),
     "ffmpeg-9.1-full_build.zip": ("https://github.com/GyanD/codexffmpeg/releases/download/9.1/", "f9a83be8f97b8989a223a15e4af234accd0842bacf7c126af5a3aae759785e48")}
+STORIES = "https://github.com/Justeneeee2004/ClaudeMove/releases/download/stories/"
 REPORT = os.path.join(KIT, "setup", "install-report.txt")
 rows = []
 
@@ -178,15 +181,32 @@ def test():
     say("ok", f"speed: {min(seconds):.1f} to {max(seconds):.1f} s for a frame and the one before it (our Mac mini M4 Pro: 2.9 to 5.9 s)")
 
 
-STEPS = {"tools": tools, "key": key, "test": test}
+def stories():
+    if shutil.disk_usage(KIT).free < 10e9:
+        raise Stop("the stories need 10 GB of free space on this drive")
+    with open(os.path.join(KIT, "setup", "stories.txt"), encoding="utf-8") as fh:
+        INSTALLERS.update({name: (STORIES, checksum) for checksum, name in map(str.split, fh)})
+    names = [n for n, (url, _) in INSTALLERS.items() if url == STORIES]
+    for n in names:
+        done = os.path.join(KIT, "installers", n + ".done")     # so that a second start does not write over files you have changed
+        if not os.path.exists(done):
+            path = get(n)
+            with zipfile.ZipFile(path) as z:
+                z.extractall(KIT)
+            os.remove(path)
+            open(done, "w").close()
+    say("ok", f"{len(names)} zips unpacked in {KIT}. README.md, 'All stories', says what is what")
+
+
+STEPS = {"tools": tools, "key": key, "test": test, "stories": stories}
 
 
 def main():
     sys.stdout.reconfigure(line_buffering=True)                 # keeps our lines and the programs' lines in order
-    names = sys.argv[1:] or list(STEPS)
+    names = sys.argv[1:] or ["tools", "key", "test"]
     if any(n not in STEPS for n in names):
         raise SystemExit(__doc__)
-    if not NT and names != ["test"]:
+    if not NT and not set(names) <= {"test", "stories"}:
         raise SystemExit("INSTALL.cmd is for Windows. On a Mac install Blender 5.3.1, FFmpeg and uv yourself; then this checks them:  uv run --no-project --python 3.13 setup/install.py test")
     if NT and platform.machine().upper() != "AMD64":
         raise SystemExit(f"This setup is for PCs with an Intel or AMD processor; this one is {platform.machine()}.")

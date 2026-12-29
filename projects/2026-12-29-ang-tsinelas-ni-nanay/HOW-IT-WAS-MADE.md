@@ -360,7 +360,7 @@ Things to know:
 
 - `render_shot.py` keeps finished frames. After a change of a shot, give `--redo`, or move the old frames aside. A running process does not see changed code: start a new one.
 - `--at .5` gives one frame a shot. Several frames of one shot with `--frames 40,80` get a wrong blur on the second one.
-- The edit file and the checks need the frames. The frames of this film (8.7 GB) and the recording of its voice are not in this repository.
+- The edit file and the checks need the frames. The frames of this film (8.7 GB) are not on GitHub. The recording of its voice is in the zips of this story (README, All stories).
 - `voice/listen.py` needs `faster-whisper` and its model "small" (about half a gigabyte) from Hugging Face. On the PC ask the user before downloading it.
 
 ## 18. Starting the next story from this project

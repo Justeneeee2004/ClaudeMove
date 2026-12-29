@@ -19,6 +19,7 @@ It can be started again at any time. It goes on where it stopped.
 | `tools` | Installs the programs in the next table |
 | `key` | Opens Notepad for your own ElevenLabs key. The script never reads that file |
 | `test` | Renders four frames of "Ang Tsinelas ni Nanay" with Blender and compares them with ours |
+| `stories` | Only when you ask for it: downloads the files of our stories (5.4 GB) and unpacks them. It needs 10 GB of free space |
 
 One step alone: `C:\ClaudeMove\INSTALL.cmd test`. The result of every step is in `setup\install-report.txt`.
 
@@ -41,6 +42,7 @@ Blender and FFmpeg come from their makers' own pages, and `setup/install.py` che
 |---|---|
 | `projects\` | One folder for each video: story, voice, scenes and checks |
 | `renders\` | Your films. The folder appears with your first render |
+| `notes\`, `script-pages\`, `My Fb Content\` and others | They come with the `stories` step, from `extras.zip` |
 | `tools\guard\` | Stops a Blender run before it fills the memory |
 | `setup\` | The setup and its test pictures |
 
