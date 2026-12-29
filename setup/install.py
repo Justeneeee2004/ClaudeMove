@@ -11,6 +11,7 @@
 
 What was done, and what was not, is in setup/install-report.txt. Standard library only.
 """
+import concurrent.futures
 import hashlib
 import os
 import platform
@@ -83,7 +84,7 @@ def powershell(command):
     return go("powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", command)
 
 
-def get(name):
+def get(name, quiet=False):
     """The path of an installer, whole and checked. It is downloaded only when it is not here yet."""
     url, want = INSTALLERS[name]
     path = os.path.join(KIT, "installers", name)
@@ -96,11 +97,27 @@ def get(name):
             return hashlib.file_digest(fh, "sha256").hexdigest() == want
     for how in (["-C", "-"], []):                               # first goes on with a download that was cut off, then starts again from zero
         if not whole():
-            print(f"  Downloading {name}")
-            go("curl", "-fL", "--retry", "5", *how, "-o", path, url + name)
+            if not quiet:
+                print(f"  Downloading {name}")
+            go("curl", "-fL", "--retry", "5", *(["-sS"] if quiet else []), *how, "-o", path, url + name)
     if not whole():
         raise Stop(f"{name} did not arrive whole. Check the internet, then start INSTALL.cmd again.")
     return path
+
+
+def arrivals(jobs, folder):
+    """The jobs of a pool in their order, each one as soon as it is done; until then a line with the gigabytes that are here."""
+    size = 0
+    for n, job in enumerate(jobs):
+        while not job.done():
+            time.sleep(1)
+            here = sum(os.path.getsize(e.path) for e in os.scandir(folder) if e.name.endswith(".zip"))
+            print(f"\r  {(size + here) / 1e9:.1f} GB downloaded, {n} of {len(jobs)} files unpacked ", end="", flush=True)
+        if job.exception():
+            print("\n  One file did not arrive. The other downloads finish first, so that they are not lost.", flush=True)
+        size += os.path.getsize(job.result())
+        yield job.result()
+    print()
 
 
 # ---- the steps
@@ -187,14 +204,15 @@ def stories():
     with open(os.path.join(KIT, "setup", "stories.txt"), encoding="utf-8") as fh:
         INSTALLERS.update({name: (STORIES, checksum) for checksum, name in map(str.split, fh)})
     names = [n for n, (url, _) in INSTALLERS.items() if url == STORIES]
-    for n in names:
-        done = os.path.join(KIT, "installers", n + ".done")     # so that a second start does not write over files you have changed
-        if not os.path.exists(done):
-            path = get(n)
+    folder = os.path.join(KIT, "installers")
+    os.makedirs(folder, exist_ok=True)
+    left = [n for n in names if not os.path.exists(os.path.join(folder, n + ".done"))]
+    with concurrent.futures.ThreadPoolExecutor(16) as pool:     # all at once: GitHub gives one connection only about 1 MB/s
+        for path in arrivals([pool.submit(get, n, True) for n in left], folder):
             with zipfile.ZipFile(path) as z:
                 z.extractall(KIT)
+            open(path + ".done", "w").close()                   # so that a second start does not write over files you have changed
             os.remove(path)
-            open(done, "w").close()
     say("ok", f"{len(names)} zips unpacked in {KIT}. README.md, 'All stories', says what is what")
 
 
