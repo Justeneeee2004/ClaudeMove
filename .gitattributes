@@ -1,0 +1,2 @@
+# every file keeps its bytes: no change of line ends on Windows
+* -text

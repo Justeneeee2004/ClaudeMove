@@ -1,0 +1,10 @@
+# your key, your renders and what the setup downloads stay on your own device
+.env
+/renders/
+/installers/
+/setup/install-report.txt
+/setup/test/pc/
+*.blend
+*.blend1
+__pycache__/
+.DS_Store
